@@ -7,14 +7,19 @@
 
 import sys
 import os
+import multiprocessing
 import tkinter as tk
 from tkinter import messagebox
 
 # 添加项目根目录到Python路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from utils.helpers import check_dependencies, configure_ffmpeg_environment, get_system_info
+
+# 必须在导入 GUI 和核心模块前配置，确保打包后的内置 FFmpeg 可被检测到。
+configure_ffmpeg_environment()
+
 from gui.main_window import MainWindow
-from utils.helpers import check_dependencies, get_system_info
 
 def check_environment():
     """检查运行环境"""
@@ -80,4 +85,5 @@ def main():
         sys.exit(1)
 
 if __name__ == "__main__":
-    main() 
+    multiprocessing.freeze_support()
+    main()

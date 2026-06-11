@@ -1,7 +1,74 @@
 import os
 import sys
 import platform
+import shutil
+import subprocess
 from typing import Optional
+
+
+def get_application_dir() -> str:
+    """
+    获取应用运行目录。
+
+    源码运行时返回项目根目录；PyInstaller 打包后返回 exe 所在目录。
+    """
+    if getattr(sys, 'frozen', False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def get_bundled_ffmpeg_dir() -> str:
+    """获取打包目录中随包携带的 FFmpeg 目录。"""
+    return os.path.join(get_application_dir(), 'ffmpeg')
+
+
+def configure_ffmpeg_environment() -> Optional[str]:
+    """
+    如果存在随包携带的 FFmpeg，将其目录加入当前进程 PATH。
+
+    Returns:
+        Optional[str]: 内置 FFmpeg 目录；不存在时返回 None。
+    """
+    ffmpeg_dir = get_bundled_ffmpeg_dir()
+    ffmpeg_exe = os.path.join(ffmpeg_dir, 'ffmpeg.exe')
+
+    if os.path.isfile(ffmpeg_exe):
+        current_path = os.environ.get('PATH', '')
+        path_parts = [part for part in current_path.split(os.pathsep) if part]
+        if ffmpeg_dir not in path_parts:
+            os.environ['PATH'] = ffmpeg_dir + os.pathsep + current_path
+        return ffmpeg_dir
+
+    return None
+
+
+def resolve_ffmpeg_binary(binary_name: str) -> str:
+    """
+    解析 FFmpeg 工具路径，优先使用随包携带的二进制文件。
+
+    Args:
+        binary_name: 工具名，例如 ffmpeg 或 ffprobe。
+
+    Returns:
+        str: 可传给 subprocess 或 ffmpeg-python 的命令路径。
+    """
+    exe_name = binary_name if binary_name.lower().endswith('.exe') else f'{binary_name}.exe'
+
+    bundled_path = os.path.join(get_bundled_ffmpeg_dir(), exe_name)
+    if os.path.isfile(bundled_path):
+        return bundled_path
+
+    if hasattr(sys, '_MEIPASS'):
+        meipass_path = os.path.join(sys._MEIPASS, 'ffmpeg', exe_name)
+        if os.path.isfile(meipass_path):
+            return meipass_path
+
+    path_result = shutil.which(exe_name) or shutil.which(binary_name)
+    if path_result:
+        return path_result
+
+    return binary_name
+
 
 def get_system_info() -> dict:
     """
@@ -27,18 +94,28 @@ def check_dependencies() -> dict:
     """
     dependencies = {
         'ffmpeg': False,
+        'ffprobe': False,
         'ffmpeg-python': False,
         'tkinter': False
     }
-    
-    # 检查ffmpeg
+
+    configure_ffmpeg_environment()
+
+    # 检查 ffmpeg
     try:
-        import subprocess
-        result = subprocess.run(['ffmpeg', '-version'], 
+        result = subprocess.run([resolve_ffmpeg_binary('ffmpeg'), '-version'],
                               capture_output=True, text=True)
         dependencies['ffmpeg'] = result.returncode == 0
     except:
         dependencies['ffmpeg'] = False
+
+    # 检查 ffprobe
+    try:
+        result = subprocess.run([resolve_ffmpeg_binary('ffprobe'), '-version'],
+                              capture_output=True, text=True)
+        dependencies['ffprobe'] = result.returncode == 0
+    except:
+        dependencies['ffprobe'] = False
     
     # 检查ffmpeg-python
     try:
@@ -159,4 +236,4 @@ def get_relative_path(base_path: str, target_path: str) -> str:
     try:
         return os.path.relpath(target_path, base_path)
     except ValueError:
-        return target_path 
+        return target_path

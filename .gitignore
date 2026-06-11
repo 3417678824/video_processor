@@ -1,27 +1,47 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
 .venv/
+venv/
+env/
+
+# Build outputs
 build/
 dist/
 installer/
-__pycache__/
+release/
 *.spec
 *.exe
 *.zip
 
-# Build and Release Folders
+# Logs and runtime files
+logs/
+*.log
+.video_processor_cache/
+
+# Test and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE and OS files
+.idea/
+.vscode/
+.settings/
+.project
+.pydevproject
+.DS_Store
+Thumbs.db
+
+# Legacy binary outputs
 bin-debug/
 bin-release/
 [Oo]bj/
 [Bb]in/
-
-# Other files and folders
-.settings/
-
-# Executables
 *.swf
 *.air
 *.ipa
 *.apk
-
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.

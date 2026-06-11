@@ -8,13 +8,15 @@ import hashlib
 from typing import Optional, Dict, Any
 from functools import lru_cache
 import time
+from utils.helpers import configure_ffmpeg_environment, resolve_ffmpeg_binary
 
 class VideoProcessor:
     """视频处理类，用于音视频分离"""
     
     def __init__(self):
-        self.ffmpeg_path = 'ffmpeg'
-        self.ffprobe_path = 'ffprobe'
+        configure_ffmpeg_environment()
+        self.ffmpeg_path = resolve_ffmpeg_binary('ffmpeg')
+        self.ffprobe_path = resolve_ffmpeg_binary('ffprobe')
         self.cache_dir = os.path.join(os.path.expanduser('~'), '.video_processor_cache')
         self.cache_file = os.path.join(self.cache_dir, 'video_info_cache.json')
         self.cache_ttl = 3600  # 缓存1小时
@@ -152,7 +154,10 @@ class VideoProcessor:
             try:
                 # 在线程池中运行同步的ffmpeg.probe
                 loop = asyncio.get_event_loop()
-                probe = await loop.run_in_executor(None, ffmpeg.probe, video_path)
+                probe = await loop.run_in_executor(
+                    None,
+                    lambda: ffmpeg.probe(video_path, cmd=self.ffprobe_path)
+                )
                 
                 video_info = next(s for s in probe['streams'] if s['codec_type'] == 'video')
                 audio_info = next((s for s in probe['streams'] if s['codec_type'] == 'audio'), None)
@@ -266,7 +271,7 @@ class VideoProcessor:
                                  ab=audio_bitrate)
             
             # 执行转换
-            ffmpeg.run(stream, overwrite_output=True, quiet=True)
+            ffmpeg.run(stream, overwrite_output=True, quiet=True, cmd=self.ffmpeg_path)
             return True
             
         except Exception as e:
@@ -328,7 +333,7 @@ class VideoProcessor:
             stream = ffmpeg.output(stream, output_path, **output_params)
             
             # 执行转换
-            ffmpeg.run(stream, overwrite_output=True, quiet=True)
+            ffmpeg.run(stream, overwrite_output=True, quiet=True, cmd=self.ffmpeg_path)
             print(f"[视频转换] 转换完成: {os.path.basename(output_path)}")
             return True
             
@@ -341,7 +346,7 @@ class VideoProcessor:
                                      vb=video_bitrate or '2000k',
                                      an=None,
                                      **self._get_resolution_params(target_resolution, video_info))
-                ffmpeg.run(stream, overwrite_output=True, quiet=True)
+                ffmpeg.run(stream, overwrite_output=True, quiet=True, cmd=self.ffmpeg_path)
                 return True
             except Exception as e2:
                 raise Exception(f"视频转换失败: {str(e2)}")
@@ -671,7 +676,7 @@ class VideoProcessor:
             
             # 执行转换
             try:
-                ffmpeg.run(stream, overwrite_output=True, quiet=True)
+                ffmpeg.run(stream, overwrite_output=True, quiet=True, cmd=self.ffmpeg_path)
                 return True
             except ffmpeg.Error as e:
                 # 如果去字幕失败，尝试正常转换
@@ -708,7 +713,7 @@ class VideoProcessor:
                                  f=subtitle_format)
             
             # 执行转换
-            ffmpeg.run(stream, overwrite_output=True, quiet=True)
+            ffmpeg.run(stream, overwrite_output=True, quiet=True, cmd=self.ffmpeg_path)
             return True
             
         except Exception as e:
@@ -726,7 +731,7 @@ class VideoProcessor:
         """
         try:
             # 使用ffprobe获取字幕流信息
-            probe = ffmpeg.probe(video_path)
+            probe = ffmpeg.probe(video_path, cmd=self.ffprobe_path)
             
             subtitle_streams = []
             for i, stream in enumerate(probe['streams']):
@@ -747,4 +752,4 @@ class VideoProcessor:
             }
             
         except Exception as e:
-            raise Exception(f"获取字幕信息失败: {str(e)}") 
+            raise Exception(f"获取字幕信息失败: {str(e)}")
