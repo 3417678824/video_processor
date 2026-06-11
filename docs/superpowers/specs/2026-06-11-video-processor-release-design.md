@@ -1,81 +1,81 @@
-# Video Processor Release Packaging Design
+# 视频处理工具发布打包设计
 
-## Goal
+## 目标
 
-Package the Tkinter-based video processor as a Windows desktop application that can be published on GitHub for users who do not have Python installed. Each GitHub Release should include both a portable ZIP and a setup installer EXE.
+把这个基于 Tkinter 的视频处理工具打包成 Windows 桌面应用，并发布到 GitHub。普通用户不需要安装 Python，就可以下载绿色版压缩包或安装向导直接使用。
 
-## Release Artifacts
+## 发布产物
 
-- Portable package: `release/音视频分离工具-vX.Y.Z-portable.zip`
-- Installer package: `release/音视频分离工具-vX.Y.Z-setup.exe`
-- Both artifacts are built from the same PyInstaller one-folder output so behavior stays consistent.
+- 绿色版压缩包：`release/音视频分离工具-vX.Y.Z-portable.zip`
+- 安装向导：`release/音视频分离工具-vX.Y.Z-setup.exe`
+- 两个产物都基于同一份 PyInstaller one-folder 构建结果，保证行为一致。
 
-## Recommended Packaging Approach
+## 推荐打包方案
 
-Use PyInstaller in one-folder mode for the application runtime and Inno Setup for the installer.
+使用 PyInstaller 的 one-folder 模式构建应用运行目录，再使用 Inno Setup 生成安装向导。
 
-This is preferred over a PyInstaller one-file executable because one-folder builds are easier to debug, start faster, and make the bundled FFmpeg binaries explicit. The portable ZIP will contain the generated application folder. The installer will install that same folder and add shortcuts through Inno Setup.
+相比 PyInstaller one-file 单文件模式，one-folder 模式更容易排查问题、启动更快，也能清楚地展示随包携带的 FFmpeg 文件。绿色版直接压缩这个运行目录；安装版则用 Inno Setup 把同一份运行目录安装到用户电脑，并创建快捷方式。
 
-## Runtime Dependency Strategy
+## 运行时依赖策略
 
-The application should resolve FFmpeg in this order:
+程序查找 FFmpeg 的顺序如下：
 
-1. Bundled FFmpeg beside the packaged app, under `ffmpeg/ffmpeg.exe` and `ffmpeg/ffprobe.exe`.
-2. System `PATH` fallback for developer/source runs.
+1. 优先使用打包目录中的 `ffmpeg/ffmpeg.exe` 和 `ffmpeg/ffprobe.exe`。
+2. 如果没有随包携带的 FFmpeg，则回退到系统 `PATH` 中的 FFmpeg，方便开发者从源码运行。
 
-The source workflow may still require FFmpeg on the developer machine. Release packages should include FFmpeg binaries so ordinary users do not need to install FFmpeg separately.
+源码运行时可以继续要求开发者自行安装 FFmpeg；正式 Release 包必须内置 FFmpeg，避免普通用户手动安装环境。
 
-## Build Components
+## 构建组件
 
-- `build.py`: unified release build script.
-- `video_processor.spec`: generated or maintained PyInstaller configuration.
-- `installer/video_processor.iss`: generated Inno Setup script.
-- `release/`: final release output folder, ignored by git.
-- `README.md`: GitHub-facing project introduction, usage guide, developer guide, packaging guide, and FAQ.
-- `.gitignore`: excludes virtual environments, build output, release output, caches, logs, and local artifacts.
+- `build.py`：统一的发布构建脚本。
+- `video_processor.spec`：PyInstaller 配置文件，可以由脚本生成或维护。
+- `installer/video_processor.iss`：Inno Setup 安装脚本，由构建脚本生成。
+- `release/`：最终发布产物目录，应该被 git 忽略。
+- `README.md`：面向 GitHub 的项目介绍、使用说明、开发说明、打包说明和常见问题。
+- `.gitignore`：排除虚拟环境、构建输出、发布产物、缓存、日志和本地临时文件。
 
-## Build Flow
+## 构建流程
 
-1. Clean generated build folders: `build/`, `dist/`, `installer/`, and `release/`.
-2. Verify Python dependencies and PyInstaller.
-3. Locate FFmpeg and FFprobe on the build machine.
-4. Build the app with PyInstaller one-folder mode.
-5. Copy FFmpeg binaries into the packaged app folder.
-6. Create the portable ZIP from the packaged app folder.
-7. If Inno Setup is installed, generate the setup EXE.
-8. Print a release summary with artifact paths and any skipped steps.
+1. 清理生成目录：`build/`、`dist/`、`installer/`、`release/`。
+2. 检查 Python 依赖和 PyInstaller。
+3. 在构建机器上定位 `ffmpeg.exe` 和 `ffprobe.exe`。
+4. 使用 PyInstaller one-folder 模式构建应用。
+5. 把 FFmpeg 二进制文件复制到打包后的应用目录。
+6. 从应用目录生成绿色版 ZIP。
+7. 如果安装了 Inno Setup，则生成安装向导 EXE。
+8. 输出构建摘要，列出产物路径和被跳过的步骤。
 
-## Error Handling
+## 错误处理
 
-- If PyInstaller is missing, the build script should explain how to install dependencies.
-- If FFmpeg is missing, the script should stop before building release artifacts because the public package must be self-contained.
-- If Inno Setup is missing, portable ZIP creation should still succeed, and the script should print installation instructions for Inno Setup.
-- Runtime dependency checks should display clear messages when neither bundled nor system FFmpeg is available.
+- 如果缺少 PyInstaller，构建脚本应提示如何安装依赖。
+- 如果缺少 FFmpeg，构建脚本应停止生成正式发布产物，因为公开发布包必须自包含。
+- 如果缺少 Inno Setup，绿色版 ZIP 仍然应该构建成功，同时提示如何安装 Inno Setup。
+- 程序运行时如果既找不到内置 FFmpeg，也找不到系统 FFmpeg，应显示清晰错误信息。
 
-## Testing
+## 测试方式
 
-- Run the application from source using the project virtual environment.
-- Build the portable package.
-- Launch the packaged EXE from the portable folder and confirm the GUI opens.
-- Confirm `ffmpeg -version` and `ffprobe` calls work through the bundled binaries.
-- If Inno Setup is available, install the generated setup EXE and launch from the installed shortcut.
+- 使用项目虚拟环境从源码启动应用。
+- 构建绿色版压缩包。
+- 从绿色版目录直接启动打包后的 EXE，确认 GUI 能打开。
+- 确认程序可以通过内置 FFmpeg 调用 `ffmpeg -version` 和 `ffprobe`。
+- 如果安装了 Inno Setup，则安装生成的 setup EXE，并从安装目录或快捷方式启动应用。
 
-## GitHub README Scope
+## GitHub README 范围
 
-The README should act as the GitHub landing page and include:
+README 应作为 GitHub 项目首页，包含：
 
-- Project overview and key features.
-- Download instructions for both portable ZIP and setup EXE.
-- Basic usage steps for non-technical users.
-- Developer setup instructions.
-- Release build instructions.
-- FFmpeg bundling explanation.
-- FAQ for Windows security warnings, missing FFmpeg, failed processing, and large file performance.
-- License and contribution notes.
+- 项目简介和主要功能。
+- 绿色版 ZIP 和安装向导 EXE 的下载说明。
+- 面向普通用户的基础使用步骤。
+- 面向开发者的源码运行说明。
+- 发布构建说明。
+- FFmpeg 内置策略说明。
+- 常见问题：Windows 安全提示、杀毒误报、FFmpeg 缺失、处理失败、大文件性能等。
+- License 和贡献说明。
 
-## Out of Scope
+## 暂不处理的范围
 
-- macOS and Linux packages.
-- Code signing certificates.
-- Automatic GitHub Actions release builds.
-- Custom installer artwork or advanced update mechanisms.
+- macOS 和 Linux 安装包。
+- 代码签名证书。
+- GitHub Actions 自动构建 Release。
+- 自定义安装器美术资源或自动更新机制。
