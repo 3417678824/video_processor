@@ -21,8 +21,8 @@
 
 请到 GitHub Releases 页面下载最新版本。每个版本建议提供两个文件：
 
-- `音视频分离工具-vX.Y.Z-portable.zip`：绿色版，解压后直接运行。
-- `音视频分离工具-vX.Y.Z-setup.exe`：安装版，按安装向导完成安装后运行。
+- `video-processor-vX.Y.Z-portable.zip`：绿色版，解压后直接运行。
+- `video-processor-vX.Y.Z-setup.exe`：安装版，按安装向导完成安装后运行。
 
 绿色版使用方式：
 
@@ -107,8 +107,8 @@ python build.py --version 0.1.0
 
 构建脚本会生成：
 
-- `release/音视频分离工具-v0.1.0-portable.zip`
-- `release/音视频分离工具-v0.1.0-setup.exe`
+- `release/video-processor-v0.1.0-portable.zip`
+- `release/video-processor-v0.1.0-setup.exe`
 
 说明：
 

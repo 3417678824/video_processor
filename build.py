@@ -4,8 +4,8 @@
 Windows 发布构建脚本。
 
 构建结果：
-- release/音视频分离工具-vX.Y.Z-portable.zip
-- release/音视频分离工具-vX.Y.Z-setup.exe（需要本机安装 Inno Setup）
+- release/video-processor-vX.Y.Z-portable.zip
+- release/video-processor-vX.Y.Z-setup.exe（需要本机安装 Inno Setup）
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from pathlib import Path
 
 
 APP_NAME = "音视频分离工具"
+APP_ARTIFACT_NAME = "video-processor"
 APP_ID = "C0D34B8E-8D49-4BC3-BE64-7A57507C6E41"
 DEFAULT_VERSION = "0.1.0"
 
@@ -185,8 +186,8 @@ def write_usage_file(app_dir: Path) -> None:
 
 def create_portable_zip(app_dir: Path, version: str) -> Path:
     """创建绿色版 zip。"""
-    zip_path = RELEASE_DIR / f"{APP_NAME}-v{version}-portable.zip"
-    root_name = f"{APP_NAME}-v{version}"
+    zip_path = RELEASE_DIR / f"{APP_ARTIFACT_NAME}-v{version}-portable.zip"
+    root_name = f"{APP_ARTIFACT_NAME}-v{version}"
 
     print(f"创建绿色版压缩包: {zip_path}")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -242,7 +243,7 @@ Name: "chinesesimp"; MessagesFile: "compiler:Languages\\ChineseSimplified.isl"
 def write_inno_script(app_dir: Path, version: str, iscc_path: Path | None = None) -> Path:
     """生成 Inno Setup 脚本。"""
     script_path = INSTALLER_DIR / "video_processor.iss"
-    output_base = f"{APP_NAME}-v{version}-setup"
+    output_base = f"{APP_ARTIFACT_NAME}-v{version}-setup"
     source_dir = escape_inno_path(app_dir)
     release_dir = escape_inno_path(RELEASE_DIR)
     language_section = get_inno_language_section(iscc_path)
@@ -301,7 +302,7 @@ def build_installer(app_dir: Path, version: str) -> Path | None:
     print(f"Inno Setup: {iscc_path}")
     run_command([str(iscc_path), str(script_path)])
 
-    installer_path = RELEASE_DIR / f"{APP_NAME}-v{version}-setup.exe"
+    installer_path = RELEASE_DIR / f"{APP_ARTIFACT_NAME}-v{version}-setup.exe"
     if not installer_path.exists():
         raise RuntimeError(f"Inno Setup 执行完成，但未找到安装包: {installer_path}")
 
